@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoutePulse</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #ffffff; --panel-2: #f5f5f5; --line: #e0e0e0;
+    --ink: #111111; --muted: #666666; --accent: #111111; --ok: #1a7f37; --err: #c0392b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 20px 24px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  header span { color: var(--muted); font-size: 13px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .step { font-size: 12px; color: var(--accent); font-weight: 600; margin-right: 6px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, select {
+    width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel-2); color: var(--ink); font-size: 14px;
+  }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button {
+    margin-top: 14px; padding: 9px 14px; border: 0; border-radius: 8px;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  button.ghost { background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); }
+  button:active { transform: translateY(1px); }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  }
+  .pill.set { color: var(--ok); border-color: #27502f; }
+  .out {
+    margin-top: 12px; background: #fafafa; border: 1px solid var(--line); border-radius: 8px;
+    padding: 11px; font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap;
+    word-break: break-word; max-height: 220px; overflow: auto; color: #333333;
+  }
+  .out.ok { color: var(--ok); } .out.err { color: var(--err); }
+  .tokens { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .timeline { list-style: none; padding: 0; margin: 12px 0 0; }
+  .timeline li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .timeline li:last-child { border: 0; }
+  .timeline .st { font-weight: 600; }
+  .timeline time { margin-left: auto; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  code { font-family: var(--mono); background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+  .out { font-family: inherit; font-size: 14px; }
+  .out:empty { display: none; }
+  .out table { width: 100%; border-collapse: collapse; color: var(--ink); }
+  .out th, .out td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .out th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .out tr:last-child td { border-bottom: 0; }
+  .bar { height: 8px; width: 160px; max-width: 100%; background: #e4e4e4; border-radius: 4px; overflow: hidden; }
+  .bar div { height: 100%; background: var(--accent); }
+  .stats { display: flex; gap: 28px; flex-wrap: wrap; color: var(--ink); }
+  .stats b { display: block; font-size: 22px; line-height: 1.2; }
+  .stats span { color: var(--muted); font-size: 12px; }
+  .live { color: var(--ok); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RoutePulse</h1>
+  <span>Real-time shipment tracking &amp; dispatch</span>
+</header>
+<div class="wrap">
+  <div class="tokens">
+    <span class="pill" id="customerPill">customer: signed out</span>
+    <span class="pill" id="partnerPill">partner: signed out</span>
+    <span class="pill" id="adminPill">admin: signed out</span>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="partnerCard">
+      <h2><span class="step">1</span> Delivery partner</h2>
+      <div class="row">
+        <div><label for="p_name">Name</label><input id="p_name" value="FastCouriers"></div>
+        <div><label for="p_cap">Capacity</label><input id="p_cap" value="5" type="number"></div>
+      </div>
+      <label for="p_email">Email</label><input id="p_email" value="partner@demo.com">
+      <label for="p_pw">Password</label><input id="p_pw" value="demo12345" type="password">
+      <div class="row">
+        <button onclick="signup('partner')">Sign up</button>
+        <button class="ghost" onclick="login('partner')">Log in</button>
+      </div>
+      <label for="p_zips">ZIPs served (comma-separated)</label>
+      <input id="p_zips" value="400076, 400001">
+      <button class="ghost" onclick="addLocations()">Register ZIPs</button>
+      <div class="out" id="p_out"></div>
+    </div>
+
+    <div class="card" id="customerCard">
+      <h2><span class="step">2</span> Customer</h2>
+      <div class="row">
+        <div><label for="c_name">Name</label><input id="c_name" value="Asha"></div>
+        <div><label for="c_zip">Pickup ZIP</label><input id="c_zip" value="400001"></div>
+      </div>
+      <label for="c_email">Email</label><input id="c_email" value="customer@demo.com">
+      <label for="c_pw">Password</label><input id="c_pw" value="demo12345" type="password">
+      <div class="row">
+        <button onclick="signup('customer')">Sign up</button>
+        <button class="ghost" onclick="login('customer')">Log in</button>
+      </div>
+      <div class="out" id="c_out"></div>
+    </div>
+  </div>
+
+  <div class="card" id="bookCard">
+    <h2><span class="step">3</span> Book a shipment <span class="hint">as customer</span></h2>
+    <div class="row">
+      <div><label for="s_content">Content</label><input id="s_content" value="Books"></div>
+      <div><label for="s_weight">Weight (kg, max 25)</label><input id="s_weight" value="2" type="number"></div>
+      <div><label for="s_dest">Destination ZIP</label><input id="s_dest" value="400076"></div>
+    </div>
+    <label for="s_to">Recipient email</label><input id="s_to" value="recipient@demo.com">
+    <button onclick="book()">Book and assign partner</button>
+    <div class="out" id="s_out"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="statusCard">
+      <h2><span class="step">4</span> Update status <span class="hint">as partner</span></h2>
+      <label for="u_id">Shipment ID</label><input id="u_id" placeholder="filled in after booking">
+      <label for="u_status">New status</label>
+      <select id="u_status">
+        <option value="in_transit">In transit</option><option value="out_for_delivery">Out for delivery</option>
+        <option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+      </select>
+      <label for="u_otp">OTP (only for delivered)</label>
+      <input id="u_otp" placeholder="6-digit code emailed to the recipient">
+      <button onclick="updateStatus()">Update status</button>
+      <div class="out" id="u_out"></div>
+    </div>
+
+    <div class="card" id="trackCard">
+      <h2><span class="step">5</span> Live tracking <span class="hint">public</span></h2>
+      <label for="t_code">Tracking code</label><input id="t_code" placeholder="filled in after booking">
+      <button onclick="track()">Track live</button>
+      <div style="margin-top:12px"><span class="pill" id="t_status">not tracking</span>
+        <span class="live" id="t_live"></span></div>
+      <ul class="timeline" id="t_timeline"></ul>
+    </div>
+  </div>
+
+  <div class="card" id="adminCard">
+    <h2><span class="step">6</span> Admin</h2>
+    <div class="row">
+      <div><label for="a_email">Email</label><input id="a_email" value="admin@routepulse.com"></div>
+      <div><label for="a_pw">Password</label><input id="a_pw" type="password"></div>
+    </div>
+    <div class="row">
+      <button onclick="login('admin')">Log in</button>
+      <button class="ghost" onclick="adminGet('/admin/stats', statsView)">Shipment stats</button>
+      <button class="ghost" onclick="adminGet('/admin/partners', partnersView)">Partner load</button>
+      <button class="ghost" onclick="reassign()">Reassign shipment</button>
+    </div>
+    <div class="out" id="a_out"></div>
+  </div>
+</div>
+
+<script>
+const tokens = {};
+const $ = (id) => document.getElementById(id);
+const val = (id) => $(id).value.trim();
+
+const LABELS = { placed: "Placed", in_transit: "In transit", out_for_delivery: "Out for delivery",
+                 delivered: "Delivered", cancelled: "Cancelled" };
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function errorText(data) {
+  if (typeof data === "string") return data;
+  if (Array.isArray(data.detail))
+    return data.detail.map(d => d.loc[d.loc.length - 1] + ": " + d.msg).join("\n");
+  return data.detail || "Something went wrong.";
+}
+// okView turns the response into a message (string) or an element
+function show(id, r, okView) {
+  const box = $(id);
+  box.className = "out " + (r.ok ? "ok" : "err");
+  box.replaceChildren(r.ok ? okView(r.data) : errorText(r.data));
+}
+function statsView(data) {
+  const box = el("div", undefined, "stats");
+  for (const [k, n] of Object.entries(data)) {
+    const d = el("div"); d.append(el("b", n), el("span", LABELS[k])); box.append(d);
+  }
+  return box;
+}
+function partnersView(rows) {
+  const t = el("table"), head = el("tr");
+  ["Partner", "Active / capacity", "Load"].forEach(h => head.append(el("th", h)));
+  t.append(head);
+  for (const p of rows) {
+    const tr = el("tr"), cell = el("td"), bar = el("div", undefined, "bar"), fill = el("div");
+    fill.style.width = Math.min(100, 100 * p.active / p.max_capacity) + "%";
+    bar.append(fill); cell.append(bar);
+    tr.append(el("td", p.name), el("td", p.active + " / " + p.max_capacity), cell);
+    t.append(tr);
+  }
+  return t;
+}
+
+async function call(path, method = "GET", body = null, role = null) {
+  const headers = { "Content-Type": "application/json" };
+  if (role) {
+    if (!tokens[role]) return { ok: false, data: "Log in as " + role + " first." };
+    headers.Authorization = "Bearer " + tokens[role];
+  }
+  try {
+    const res = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    return { ok: res.ok, data };
+  } catch { return { ok: false, data: "Cannot reach the API. Is uvicorn running?" }; }
+}
+
+function signedIn(role, r, text) {
+  if (r.ok) {
+    tokens[role] = r.data.access_token;
+    $(role + "Pill").textContent = role + ": signed in";
+    $(role + "Pill").classList.add("set");
+  }
+  show(role[0] + "_out", r, () => text);
+}
+async function signup(role) {
+  const p = role[0], body = { name: val(p + "_name"), email: val(p + "_email"), password: val(p + "_pw") };
+  if (role === "partner") body.max_capacity = +val("p_cap"); else body.zip_code = val("c_zip");
+  signedIn(role, await call("/" + role + "/signup", "POST", body), "Signed up.");
+}
+async function login(role) {
+  const p = role[0];
+  signedIn(role, await call("/" + role + "/login", "POST",
+    { email: val(p + "_email"), password: val(p + "_pw") }), "Logged in.");
+}
+async function addLocations() {
+  const zip_codes = val("p_zips").split(",").map(z => z.trim()).filter(Boolean);
+  show("p_out", await call("/partner/locations", "POST", { zip_codes }, "partner"),
+    d => "Now serving " + d.serviceable_zips.join(", "));
+}
+async function book() {
+  const r = await call("/customer/shipments", "POST", {
+    content: val("s_content"), weight: +val("s_weight"),
+    destination: val("s_dest"), recipient_email: val("s_to") }, "customer");
+  show("s_out", r, d => "Shipment #" + d.id + " booked and assigned to partner #" + d.partner_id
+    + ".\nTracking code: " + d.tracking_code);
+  if (r.ok) { $("u_id").value = r.data.id; $("t_code").value = r.data.tracking_code; track(); }
+}
+async function updateStatus() {
+  const body = { status: val("u_status") };
+  if (val("u_otp")) body.verification_code = val("u_otp");
+  show("u_out", await call("/partner/shipments/" + val("u_id"), "PATCH", body, "partner"),
+    d => "Shipment #" + d.shipment_id + " is now: " + LABELS[d.status]);
+}
+async function adminGet(path, view) { show("a_out", await call(path, "GET", null, "admin"), view); }
+async function reassign() {
+  show("a_out", await call("/admin/shipments/" + val("u_id") + "/reassign", "POST", null, "admin"),
+    d => "Shipment #" + d.shipment_id + " moved to partner #" + d.partner_id + ".");
+}
+
+// The WebSocket says when something changed; the page then fetches the timeline.
+let socket;
+function track() {
+  if (socket) { socket.onclose = null; socket.close(); }
+  const code = encodeURIComponent(val("t_code"));
+  const scheme = location.protocol === "https:" ? "wss://" : "ws://";
+  socket = new WebSocket(scheme + location.host + "/track/" + code + "/live");
+  socket.onopen = () => { $("t_live").textContent = "\u25CF live"; };
+  socket.onmessage = () => loadTimeline(code);
+  socket.onclose = (e) => {
+    $("t_live").textContent = e.code === 4404 ? "" : "disconnected, press Track live";
+    if (e.code === 4404) $("t_status").textContent = "no shipment with that code";
+  };
+}
+async function loadTimeline(code) {
+  const r = await call("/track/" + code);
+  if (!r.ok) return;
+  $("t_status").textContent = LABELS[r.data.status];
+  $("t_timeline").replaceChildren(...r.data.timeline.map(e => {
+    const li = document.createElement("li"), st = document.createElement("span");
+    st.className = "st"; st.textContent = LABELS[e.status];
+    li.append(st);
+    if (e.description && e.status !== "placed") li.append(el("span", e.description));
+    li.append(el("time", new Date(e.created_at).toLocaleTimeString()));
+    return li;
+  }));
+}
+</script>
+</body>
+</html>
